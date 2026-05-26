@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Kusina — Restaurant Menu Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,700;0,900;1,700&family=Nunito:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:      #1c1208;
+    --surface: #261a0a;
+    --card:    #2e1f0d;
+    --border:  #3d2910;
+    --amber:   #f59e0b;
+    --orange:  #ea580c;
+    --cream:   #fef3c7;
+    --green:   #16a34a;
+    --red:     #dc2626;
+    --text:    #fef9ee;
+    --sub:     #a8865a;
+    --muted:   #6b4e2a;
+    --radius:  14px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  /* Noise texture overlay */
+  body::before {
+    content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    opacity: 0.4;
+  }
+
+  /* ── TOP HEADER ── */
+  header {
+    position: sticky; top:0; z-index:100;
+    background: rgba(28,18,8,0.95);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 40px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 68px;
+  }
+
+  .brand {
+    display: flex; align-items: center; gap: 14px;
+  }
+  .brand-logo {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; box-shadow: 0 4px 16px rgba(245,158,11,0.4);
+  }
+  .brand-name {
+    font-family: 'Fraunces', serif;
+    font-size: 26px; font-weight: 900; font-style: italic;
+    background: linear-gradient(90deg, #f59e0b, #ea580c);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: -1px;
+  }
+  .brand-sub { font-size: 11px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-top: -4px; }
+
+  .header-right { display: flex; align-items: center; gap: 14px; }
+  .status-pill {
+    display: flex; align-items: center; gap: 7px;
+    background: rgba(245,158,11,0.1);
+    border: 1px solid rgba(245,158,11,0.2);
+    padding: 7px 16px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; color: var(--amber);
+  }
+  .status-dot { width:7px; height:7px; border-radius:50%; background:var(--amber); animation:pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.8)} }
+
+  /* ── MAIN ── */
+  main { position:relative; z-index:1; max-width:1280px; margin:0 auto; padding:36px 32px; }
+
+  /* ── HERO STATS ── */
+  .hero-stats {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    gap: 14px; margin-bottom: 36px;
+  }
+  .hstat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 20px;
+    position: relative; overflow: hidden;
+    transition: transform .2s, border-color .2s;
+  }
+  .hstat:hover { transform: translateY(-3px); border-color: var(--amber); }
+  .hstat::after {
+    content: attr(data-icon);
+    position: absolute; right: -4px; bottom: -8px;
+    font-size: 52px; opacity: 0.08; line-height: 1;
+    pointer-events: none;
+  }
+  .hstat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin-bottom: 8px; }
+  .hstat-val { font-family: 'Fraunces', serif; font-size: 32px; font-weight: 900; }
+  .hstat-val.amber  { color: var(--amber); }
+  .hstat-val.orange { color: var(--orange); }
+  .hstat-val.green  { color: #4ade80; }
+  .hstat-val.red    { color: #f87171; }
+  .hstat-val.cream  { color: var(--cream); font-size: 15px; padding-top: 6px; }
+
+  /* ── SECTION TITLE ── */
+  .section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .section-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px; font-weight: 900;
+    color: var(--cream); letter-spacing: -0.5px;
+  }
+  .section-title span { color: var(--amber); }
+
+  /* ── LAYOUT ── */
+  .layout { display: grid; grid-template-columns: 380px 1fr; gap: 24px; align-items: start; }
+
+  /* ── FORM CARD ── */
+  .form-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+    position: sticky; top: 88px;
+  }
+  .form-card-header {
+    padding: 18px 22px;
+    background: linear-gradient(135deg, rgba(245,158,11,0.12), rgba(234,88,12,0.08));
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .form-card-title {
+    font-family: 'Fraunces', serif;
+    font-size: 16px; font-weight: 700; color: var(--cream);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .form-body { padding: 22px; }
+
+  .form-group { margin-bottom: 14px; }
+  .form-label { display:block; font-size:10px; color:var(--sub); text-transform:uppercase; letter-spacing:0.8px; font-weight:700; margin-bottom:6px; }
+  .form-control {
+    width:100%; padding:10px 14px;
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius:9px; color:var(--text);
+    font-family:'Nunito',sans-serif; font-size:13px; outline:none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .form-control:focus { border-color:var(--amber); box-shadow:0 0 0 3px rgba(245,158,11,0.12); }
+  .form-control::placeholder { color:var(--muted); }
+  select.form-control option { background: var(--card); }
+  textarea.form-control { resize:vertical; min-height:70px; }
+
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    padding:10px 18px; border-radius:9px;
+    font-family:'Nunito',sans-serif; font-size:13px; font-weight:700;
+    cursor:pointer; border:none; transition:all .2s;
+    display:inline-flex; align-items:center; gap:7px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--amber), var(--orange));
+    color: #1c1208; width:100%; justify-content:center;
+    font-size:14px; padding:13px;
+    box-shadow: 0 4px 16px rgba(245,158,11,0.35);
+  }
+  .btn-primary:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(245,158,11,0.45); }
+  .btn-danger { background:rgba(220,38,38,0.12); color:#f87171; border:1px solid rgba(220,38,38,0.25); }
+  .btn-danger:hover { background:rgba(220,38,38,0.22); }
+  .btn-edit { background:rgba(245,158,11,0.1); color:var(--amber); border:1px solid rgba(245,158,11,0.2); }
+  .btn-edit:hover { background:rgba(245,158,11,0.2); }
+  .btn-reset { background:transparent; color:var(--muted); border:1px solid var(--border); }
+  .btn-reset:hover { color:var(--sub); border-color:var(--sub); }
+  .btn-sm { padding:6px 12px; font-size:11px; border-radius:7px; }
+
+  .form-actions { display:flex; gap:10px; margin-top:6px; }
+  .form-actions .btn-primary { flex:1; }
+
+  .mode-tag {
+    padding:4px 12px; border-radius:999px;
+    font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px;
+  }
+  .mode-tag.add  { background:rgba(74,222,128,0.12); color:#4ade80; border:1px solid rgba(74,222,128,0.2); }
+  .mode-tag.edit { background:rgba(245,158,11,0.12); color:var(--amber); border:1px solid rgba(245,158,11,0.2); }
+
+  /* ── MENU GRID ── */
+  .toolbar { display:flex; gap:12px; margin-bottom:20px; align-items:center; flex-wrap:wrap; }
+  .search-wrap { position:relative; flex:1; min-width:200px; }
+  .search-input {
+    width:100%; padding:10px 14px 10px 38px;
+    background:var(--surface); border:1.5px solid var(--border);
+    border-radius:9px; color:var(--text);
+    font-family:'Nunito',sans-serif; font-size:13px; outline:none;
+    transition:border-color .2s;
+  }
+  .search-input:focus { border-color:var(--amber); }
+  .search-input::placeholder { color:var(--muted); }
+  .search-icon { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:15px; pointer-events:none; }
+
+  .cat-filters { display:flex; gap:7px; flex-wrap:wrap; }
+  .cat-btn {
+    padding:6px 14px; border-radius:999px; font-size:11px; font-weight:700;
+    cursor:pointer; border:1.5px solid var(--border); background:transparent;
+    color:var(--sub); transition:all .2s; font-family:'Nunito',sans-serif;
+  }
+  .cat-btn:hover, .cat-btn.active { background:var(--amber); color:#1c1208; border-color:var(--amber); }
+
+  /* ── MENU CARDS GRID ── */
+  .menu-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:16px; }
+
+  .menu-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius); overflow:hidden;
+    transition: transform .2s, border-color .2s, box-shadow .2s;
+    animation: fadeUp .4s ease both;
+  }
+  .menu-card:hover { transform:translateY(-4px); border-color:var(--amber); box-shadow:0 12px 32px rgba(0,0,0,0.4); }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+
+  .menu-card-img {
+    width:100%; height:140px; object-fit:cover;
+    background: linear-gradient(135deg, var(--card), var(--border));
+    display:flex; align-items:center; justify-content:center;
+    font-size:48px; color:var(--muted);
+  }
+  .menu-card-img img { width:100%; height:100%; object-fit:cover; }
+
+  .menu-card-body { padding:16px; }
+  .menu-card-top { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:6px; gap:8px; }
+  .menu-name { font-family:'Fraunces',serif; font-size:16px; font-weight:700; color:var(--cream); line-height:1.2; }
+  .menu-price {
+    font-family:'Fraunces',serif; font-size:18px; font-weight:900;
+    color:var(--amber); white-space:nowrap; flex-shrink:0;
+  }
+  .menu-desc { font-size:11px; color:var(--sub); line-height:1.5; margin-bottom:10px; }
+  .menu-meta { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+
+  .cat-badge {
+    padding:3px 10px; border-radius:999px; font-size:10px; font-weight:700;
+    background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.2); color:var(--amber);
+  }
+  .status-badge { padding:3px 10px; border-radius:999px; font-size:10px; font-weight:700; }
+  .s-available { background:rgba(74,222,128,0.1); border:1px solid rgba(74,222,128,0.2); color:#4ade80; }
+  .s-soldout   { background:rgba(248,113,113,0.1); border:1px solid rgba(248,113,113,0.2); color:#f87171; }
+  .s-seasonal  { background:rgba(251,191,36,0.1);  border:1px solid rgba(251,191,36,0.2);  color:#fbbf24; }
+
+  .menu-card-actions { display:flex; gap:8px; }
+  .menu-card-actions .btn { flex:1; justify-content:center; }
+
+  .empty-state { text-align:center; padding:60px 20px; color:var(--muted); grid-column:1/-1; }
+  .empty-state .icon { font-size:52px; margin-bottom:12px; }
+  .empty-state p { font-size:14px; }
+
+  /* ── TOAST ── */
+  #toast {
+    position:fixed; bottom:28px; right:28px; z-index:9999;
+    padding:13px 20px; border-radius:12px; font-size:13px; font-weight:700;
+    transform:translateY(80px); opacity:0;
+    transition:all .35s cubic-bezier(.34,1.56,.64,1);
+    pointer-events:none; max-width:300px;
+    display:flex; align-items:center; gap:8px;
+  }
+  #toast.show { transform:translateY(0); opacity:1; }
+  #toast.success { background:rgba(74,222,128,0.15); border:1px solid rgba(74,222,128,0.3); color:#4ade80; }
+  #toast.error   { background:rgba(248,113,113,0.15); border:1px solid rgba(248,113,113,0.3); color:#f87171; }
+
+  .loader { display:inline-block; width:14px; height:14px; border:2px solid rgba(28,18,8,0.3); border-top-color:#1c1208; border-radius:50%; animation:spin .6s linear infinite; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+
+  /* ── MODAL ── */
+  .overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,0.75);
+    backdrop-filter:blur(6px); z-index:1000;
+    display:flex; align-items:center; justify-content:center;
+    opacity:0; pointer-events:none; transition:opacity .2s;
+  }
+  .overlay.active { opacity:1; pointer-events:all; }
+  .modal {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:20px; padding:36px; max-width:380px; width:90%;
+    transform:scale(.92); transition:transform .25s cubic-bezier(.34,1.56,.64,1);
+    text-align:center;
+  }
+  .overlay.active .modal { transform:scale(1); }
+  .modal-icon { font-size:48px; margin-bottom:14px; }
+  .modal h3 { font-family:'Fraunces',serif; font-size:22px; font-weight:900; margin-bottom:8px; color:var(--cream); }
+  .modal p  { color:var(--sub); font-size:13px; margin-bottom:24px; line-height:1.6; }
+  .modal-actions { display:flex; gap:10px; justify-content:center; }
+  .modal-actions .btn { min-width:110px; justify-content:center; }
+
+  @media (max-width:1100px) { .layout { grid-template-columns:1fr; } .form-card { position:static; } }
+  @media (max-width:768px) { header{padding:0 20px;} main{padding:24px 16px;} .hero-stats{grid-template-columns:repeat(2,1fr);} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-logo">🍽️</div>
+    <div>
+      <div class="brand-name">Kusina</div>
+      <div class="brand-sub">Menu Manager</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="status-pill">
+      <span class="status-dot"></span>
+      <span id="api-status">Checking…</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- HERO STATS -->
+  <div class="hero-stats">
+    <div class="hstat" data-icon="🍽️">
+      <div class="hstat-label">Total Items</div>
+      <div class="hstat-val amber" id="stat-total">0</div>
+    </div>
+    <div class="hstat" data-icon="✅">
+      <div class="hstat-label">Available</div>
+      <div class="hstat-val green" id="stat-available">0</div>
+    </div>
+    <div class="hstat" data-icon="❌">
+      <div class="hstat-label">Sold Out</div>
+      <div class="hstat-val red" id="stat-soldout">0</div>
+    </div>
+    <div class="hstat" data-icon="📂">
+      <div class="hstat-label">Categories</div>
+      <div class="hstat-val orange" id="stat-cats">0</div>
+    </div>
+    <div class="hstat" data-icon="💰">
+      <div class="hstat-label">Avg. Price</div>
+      <div class="hstat-val cream" id="stat-avg">₱0</div>
+    </div>
+  </div>
+
+  <div class="layout">
+
+    <!-- FORM -->
+    <div class="form-card">
+      <div class="form-card-header">
+        <div class="form-card-title">🧾 Menu Item</div>
+        <span class="mode-tag add" id="mode-label">+ Add New</span>
+      </div>
+      <div class="form-body">
+        <input type="hidden" id="item-id"/>
+
+        <div class="form-group">
+          <label class="form-label">Item Name</label>
+          <input class="form-control" id="f-name" placeholder="e.g. Crispy Lechon Kawali"/>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Price (₱)</label>
+            <input class="form-control" id="f-price" type="number" placeholder="0.00" step="0.01" min="0"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <select class="form-control" id="f-category">
+              <option value="">— Select —</option>
+              <option>Main Course</option>
+              <option>Appetizer</option>
+              <option>Dessert</option>
+              <option>Drinks</option>
+              <option>Snacks</option>
+              <option>Breakfast</option>
+              <option>Soup</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea class="form-control" id="f-description" placeholder="Describe the dish…"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-control" id="f-status">
+            <option value="">— Select —</option>
+            <option>Available</option>
+            <option>Sold Out</option>
+            <option>Seasonal</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Image URL (optional)</label>
+          <input class="form-control" id="f-image" placeholder="https://…"/>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" id="btn-submit" onclick="submitForm()">
+            <span id="submit-text">🍽️ Add to Menu</span>
+          </button>
+          <button class="btn btn-reset btn-sm" onclick="resetForm()">Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MENU DISPLAY -->
+    <div>
+      <div class="section-head">
+        <div class="section-title">Our <span>Menu</span></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input class="search-input" id="search" placeholder="Search dishes…" oninput="filterMenu()"/>
+        </div>
+        <div class="cat-filters" id="cat-filters">
+          <button class="cat-btn active" onclick="filterCat('all', this)">All</button>
+        </div>
+      </div>
+
+      <div class="menu-grid" id="menu-grid">
+        <div class="empty-state"><div class="icon">⏳</div><p>Loading menu…</p></div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<div id="toast"></div>
+
+<div class="overlay" id="confirm-overlay">
+  <div class="modal">
+    <div class="modal-icon">🗑️</div>
+    <h3>Remove Item?</h3>
+    <p id="confirm-text">This will permanently remove the item from the menu.</p>
+    <div class="modal-actions">
+      <button class="btn btn-reset" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-danger" id="btn-confirm-delete">Remove</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_BASE = "http://localhost/restaurant-api/api/menu";
+let allItems = [];
+let deleteTargetId = null;
+let activeCat = 'all';
+
+window.onload = () => { loadMenu(); };
+
+async function loadMenu() {
+  try {
+    const res  = await fetch(`${API_BASE}/read.php`);
+    const json = await res.json();
+    allItems = json.data || [];
+    renderMenu(allItems);
+    updateStats(allItems);
+    buildCatFilters(allItems);
+    document.getElementById("api-status").textContent = "🟢 API Online";
+  } catch (e) {
+    document.getElementById("api-status").textContent = "🔴 Offline";
+    document.getElementById("menu-grid").innerHTML = `<div class="empty-state"><div class="icon">⚠️</div><p>Cannot connect to API. Check Laragon.</p></div>`;
+    showToast("Cannot connect to API.", "error");
+  }
+}
+
+function getCatEmoji(cat) {
+  const map = { "Main Course":"🍛","Appetizer":"🥗","Dessert":"🍰","Drinks":"🥤","Snacks":"🍟","Breakfast":"🍳","Soup":"🍲" };
+  return map[cat] || "🍽️";
+}
+
+function getStatusBadge(status) {
+  const map = { "Available":"s-available", "Sold Out":"s-soldout", "Seasonal":"s-seasonal" };
+  return `<span class="status-badge ${map[status]||'s-available'}">${esc(status)}</span>`;
+}
+
+function renderMenu(items) {
+  const grid = document.getElementById("menu-grid");
+  if (!items.length) {
+    grid.innerHTML = `<div class="empty-state"><div class="icon">🍽️</div><p>No items found. Add one using the form!</p></div>`;
+    return;
+  }
+  grid.innerHTML = items.map((item, i) => `
+    <div class="menu-card" style="animation-delay:${i * 0.05}s">
+      <div class="menu-card-img">
+        ${item.image_url
+          ? `<img src="${esc(item.image_url)}" alt="${esc(item.name)}" onerror="this.parentElement.innerHTML='${getCatEmoji(item.category)}'"/>`
+          : getCatEmoji(item.category)
+        }
+      </div>
+      <div class="menu-card-body">
+        <div class="menu-card-top">
+          <div class="menu-name">${esc(item.name)}</div>
+          <div class="menu-price">₱${parseFloat(item.price).toFixed(2)}</div>
+        </div>
+        <div class="menu-desc">${esc(item.description)}</div>
+        <div class="menu-meta">
+          <span class="cat-badge">${getCatEmoji(item.category)} ${esc(item.category)}</span>
+          ${getStatusBadge(item.status)}
+        </div>
+        <div class="menu-card-actions">
+          <button class="btn btn-edit btn-sm" onclick="editItem(${item.id})">✏️ Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="confirmDelete(${item.id}, '${esc(item.name)}')">🗑️ Remove</button>
+        </div>
+      </div>
+    </div>
+  `).join("");
+}
+
+function buildCatFilters(items) {
+  const cats = ['All', ...new Set(items.map(i => i.category))];
+  const container = document.getElementById("cat-filters");
+  container.innerHTML = cats.map(c => `
+    <button class="cat-btn ${c==='All'?'active':''}" onclick="filterCat('${c==='All'?'all':c}', this)">${c==='All'?'All':getCatEmoji(c)+' '+c}</button>
+  `).join("");
+}
+
+function filterCat(cat, btn) {
+  activeCat = cat;
+  document.querySelectorAll(".cat-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  applyFilters();
+}
+
+function filterMenu() { applyFilters(); }
+
+function applyFilters() {
+  const q = document.getElementById("search").value.toLowerCase();
+  const filtered = allItems.filter(item => {
+    const matchCat  = activeCat === 'all' || item.category === activeCat;
+    const matchSearch = !q || item.name.toLowerCase().includes(q) || item.description.toLowerCase().includes(q) || item.category.toLowerCase().includes(q);
+    return matchCat && matchSearch;
+  });
+  renderMenu(filtered);
+}
+
+function updateStats(items) {
+  document.getElementById("stat-total").textContent     = items.length;
+  document.getElementById("stat-available").textContent = items.filter(i => i.status === "Available").length;
+  document.getElementById("stat-soldout").textContent   = items.filter(i => i.status === "Sold Out").length;
+  const cats = new Set(items.map(i => i.category));
+  document.getElementById("stat-cats").textContent = cats.size;
+  const avg = items.length ? items.reduce((s, i) => s + parseFloat(i.price), 0) / items.length : 0;
+  document.getElementById("stat-avg").textContent = "₱" + avg.toFixed(0);
+}
+
+async function submitForm() {
+  const id          = document.getElementById("item-id").value;
+  const name        = document.getElementById("f-name").value.trim();
+  const price       = document.getElementById("f-price").value.trim();
+  const category    = document.getElementById("f-category").value;
+  const description = document.getElementById("f-description").value.trim();
+  const status      = document.getElementById("f-status").value;
+  const image_url   = document.getElementById("f-image").value.trim();
+
+  if (!name || !price || !category || !description || !status) {
+    showToast("Please fill in all required fields.", "error"); return;
+  }
+
+  const btn  = document.getElementById("btn-submit");
+  const text = document.getElementById("submit-text");
+  btn.disabled = true;
+  text.innerHTML = `<span class="loader"></span> Saving…`;
+
+  const body = { name, price, category, description, status, image_url };
+  let url = `${API_BASE}/create.php`, method = "POST";
+  if (id) { body.id = id; url = `${API_BASE}/update.php`; method = "PUT"; }
+
+  try {
+    const res  = await fetch(url, { method, headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) });
+    const json = await res.json();
+    if (json.status === "success") {
+      showToast(id ? "Item updated!" : "Item added to menu!", "success");
+      resetForm(); loadMenu();
+    } else {
+      showToast(json.message || "Something went wrong.", "error");
+    }
+  } catch(e) { showToast("API error: "+e.message, "error"); }
+
+  btn.disabled = false;
+  text.innerHTML = id ? "🍽️ Update Item" : "🍽️ Add to Menu";
+}
+
+async function editItem(id) {
+  try {
+    const res  = await fetch(`${API_BASE}/read_one.php?id=${id}`);
+    const json = await res.json();
+    if (json.status !== "success") { showToast("Item not found.", "error"); return; }
+    const d = json.data;
+    document.getElementById("item-id").value       = d.id;
+    document.getElementById("f-name").value        = d.name;
+    document.getElementById("f-price").value       = d.price;
+    document.getElementById("f-category").value    = d.category;
+    document.getElementById("f-description").value = d.description;
+    document.getElementById("f-status").value      = d.status;
+    document.getElementById("f-image").value       = d.image_url || "";
+    document.getElementById("mode-label").className   = "mode-tag edit";
+    document.getElementById("mode-label").textContent = "✏️ Editing";
+    document.getElementById("submit-text").textContent = "🍽️ Update Item";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch(e) { showToast("Failed to load item.", "error"); }
+}
+
+function resetForm() {
+  document.getElementById("item-id").value = "";
+  ["f-name","f-price","f-category","f-description","f-status","f-image"].forEach(id => {
+    document.getElementById(id).value = "";
+  });
+  document.getElementById("mode-label").className    = "mode-tag add";
+  document.getElementById("mode-label").textContent  = "+ Add New";
+  document.getElementById("submit-text").textContent = "🍽️ Add to Menu";
+}
+
+function confirmDelete(id, name) {
+  deleteTargetId = id;
+  document.getElementById("confirm-text").textContent = `"${name}" will be permanently removed from the menu.`;
+  document.getElementById("confirm-overlay").classList.add("active");
+  document.getElementById("btn-confirm-delete").onclick = doDelete;
+}
+function closeModal() {
+  document.getElementById("confirm-overlay").classList.remove("active");
+  deleteTargetId = null;
+}
+async function doDelete() {
+  if (!deleteTargetId) return;
+  const idToDelete = deleteTargetId;
+  closeModal();
+  try {
+    const res  = await fetch(`${API_BASE}/delete.php`, {
+      method:"DELETE", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ id: idToDelete })
+    });
+    const json = await res.json();
+    if (json.status === "success") {
+      showToast("Item removed from menu.", "success"); loadMenu();
+    } else {
+      showToast(json.message || "Delete failed.", "error");
+    }
+  } catch(e) { showToast("API error: "+e.message, "error"); }
+}
+
+let toastTimer;
+function showToast(msg, type = "success") {
+  const t = document.getElementById("toast");
+  t.textContent = (type === "success" ? "✓ " : "✕ ") + msg;
+  t.className = `show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ""; }, 3500);
+}
+
+function esc(str) {
+  return String(str).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+}
+
+document.getElementById("confirm-overlay").addEventListener("click", function(e) {
+  if (e.target === this) closeModal();
+});
+</script>
+</body>
+</html>
